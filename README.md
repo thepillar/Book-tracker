@@ -15,9 +15,15 @@ python manage.py runserver
 
 Then open http://127.0.0.1:8000/ in your browser.
 
+Run the tests with:
+
+```powershell
+python manage.py test
+```
+
 ## Progress
 - [x] Stage 1: Project setup and Hello page
-- [ ] Stage 2: Book model
+- [x] Stage 2: Book model
 - [ ] Stage 3: Admin panel
 - [ ] Stage 4: List and detail pages
 - [ ] Stage 5: Add, edit and delete books (forms)
