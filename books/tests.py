@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
@@ -22,3 +23,28 @@ class BookModelTests(TestCase):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Book Tracker')
+
+
+class BookAdminTests(TestCase):
+    def setUp(self):
+        # This user exists only in the temporary test database
+        User = get_user_model()
+        admin_user = User.objects.create_superuser('testadmin', 'admin@example.com', 'test-pass-123')
+        self.client.force_login(admin_user)
+        Book.objects.create(title='Things Fall Apart', author='Chinua Achebe')
+
+    def test_book_list_in_admin(self):
+        response = self.client.get('/admin/books/book/')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Things Fall Apart')
+
+    def test_admin_search(self):
+        response = self.client.get('/admin/books/book/', {'q': 'Achebe'})
+        self.assertContains(response, 'Things Fall Apart')
+        response = self.client.get('/admin/books/book/', {'q': 'Tolkien'})
+        self.assertNotContains(response, 'Things Fall Apart')
+
+    def test_admin_needs_login(self):
+        self.client.logout()
+        response = self.client.get('/admin/books/book/')
+        self.assertEqual(response.status_code, 302)  # redirected to the login page

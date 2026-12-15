@@ -15,6 +15,12 @@ python manage.py runserver
 
 Then open http://127.0.0.1:8000/ in your browser.
 
+To use the admin panel at http://127.0.0.1:8000/admin/, first create your own admin account:
+
+```powershell
+python manage.py createsuperuser
+```
+
 Run the tests with:
 
 ```powershell
@@ -24,7 +30,7 @@ python manage.py test
 ## Progress
 - [x] Stage 1: Project setup and Hello page
 - [x] Stage 2: Book model
-- [ ] Stage 3: Admin panel
+- [x] Stage 3: Admin panel
 - [ ] Stage 4: List and detail pages
 - [ ] Stage 5: Add, edit and delete books (forms)
 - [ ] Stage 6: Filter and search
