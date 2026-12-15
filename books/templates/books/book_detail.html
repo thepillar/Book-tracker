@@ -20,5 +20,9 @@
     {# linebreaks keeps the line breaks you typed in the notes #}
     {{ book.notes|default:"No notes yet."|linebreaks }}
 
+    <p>
+        <a href="{% url 'book_update' book.pk %}">Edit</a> |
+        <a href="{% url 'book_delete' book.pk %}">Delete</a>
+    </p>
     <p><a href="{% url 'book_list' %}">← Back to my books</a></p>
 {% endblock %}

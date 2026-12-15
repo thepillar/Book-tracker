@@ -1,0 +1,14 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Delete "{{ book.title }}" | Book Tracker{% endblock %}
+
+{% block content %}
+    <h1>Delete "{{ book.title }}"?</h1>
+    <p>This cannot be undone.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Yes, delete it</button>
+        <a href="{% url 'book_detail' book.pk %}">No, go back</a>
+    </form>
+{% endblock %}

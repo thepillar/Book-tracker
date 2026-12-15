@@ -1,0 +1,16 @@
+{% extends 'books/base.html' %}
+
+{% block title %}{{ page_title }} | Book Tracker{% endblock %}
+
+{% block content %}
+    <h1>{{ page_title }}</h1>
+
+    {# One template is used for both adding and editing #}
+    <form method="post">
+        {# csrf_token protects the form from being submitted by other websites #}
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Save</button>
+        <a href="{% url 'book_list' %}">Cancel</a>
+    </form>
+{% endblock %}

@@ -32,7 +32,7 @@ python manage.py test
 - [x] Stage 2: Book model
 - [x] Stage 3: Admin panel
 - [x] Stage 4: List and detail pages
-- [ ] Stage 5: Add, edit and delete books (forms)
+- [x] Stage 5: Add, edit and delete books (forms)
 - [ ] Stage 6: Filter and search
 - [ ] Stage 7: User accounts
 - [ ] Stage 8: Styling and stats

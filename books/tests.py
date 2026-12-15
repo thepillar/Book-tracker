@@ -61,6 +61,62 @@ class BookPageTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
 
+class BookFormTests(TestCase):
+    def setUp(self):
+        self.book = Book.objects.create(title='Old title', author='Someone')
+
+    def test_add_page_shows_form(self):
+        response = self.client.get(reverse('book_create'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'csrfmiddlewaretoken')
+        self.assertContains(response, 'name="title"')
+
+    def test_add_book(self):
+        response = self.client.post(reverse('book_create'), {
+            'title': 'Purple Hibiscus', 'author': 'Chimamanda Ngozi Adichie',
+            'status': 'reading', 'rating': '', 'notes': '',
+        }, follow=True)  # follow=True: also load the page we are redirected to
+        new_book = Book.objects.get(title='Purple Hibiscus')
+        self.assertRedirects(response, reverse('book_detail', args=[new_book.pk]))
+        self.assertContains(response, 'was added')
+
+    def test_add_book_with_missing_title_shows_error(self):
+        response = self.client.post(reverse('book_create'), {
+            'title': '', 'author': 'Someone', 'status': 'want',
+        })
+        self.assertEqual(response.status_code, 200)  # form shown again, no redirect
+        self.assertContains(response, 'This field is required')
+        self.assertEqual(Book.objects.count(), 1)  # nothing new saved
+
+    def test_add_book_with_bad_rating_shows_error(self):
+        self.client.post(reverse('book_create'), {
+            'title': 'X', 'author': 'Y', 'status': 'finished', 'rating': '9',
+        })
+        self.assertFalse(Book.objects.filter(title='X').exists())
+
+    def test_edit_page_is_filled_in(self):
+        response = self.client.get(reverse('book_update', args=[self.book.pk]))
+        self.assertContains(response, 'value="Old title"')
+
+    def test_edit_book(self):
+        self.client.post(reverse('book_update', args=[self.book.pk]), {
+            'title': 'New title', 'author': 'Someone', 'status': 'finished', 'rating': '4',
+        })
+        self.book.refresh_from_db()  # reload from the database
+        self.assertEqual(self.book.title, 'New title')
+        self.assertEqual(self.book.rating, 4)
+
+    def test_delete_get_only_asks(self):
+        response = self.client.get(reverse('book_delete', args=[self.book.pk]))
+        self.assertContains(response, 'Delete "Old title"?')
+        self.assertTrue(Book.objects.filter(pk=self.book.pk).exists())
+
+    def test_delete_post_deletes(self):
+        response = self.client.post(reverse('book_delete', args=[self.book.pk]))
+        self.assertRedirects(response, reverse('book_list'))
+        self.assertFalse(Book.objects.filter(pk=self.book.pk).exists())
+
+
 class BookAdminTests(TestCase):
     def setUp(self):
         # This user exists only in the temporary test database

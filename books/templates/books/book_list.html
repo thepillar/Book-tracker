@@ -14,7 +14,7 @@
             </li>
         {% empty %}
             {# shown when the list has no books #}
-            <li>No books yet. Add some in the <a href="/admin/">admin panel</a>.</li>
+            <li>No books yet. <a href="{% url 'book_create' %}">Add your first book</a>.</li>
         {% endfor %}
     </ul>
 {% endblock %}
