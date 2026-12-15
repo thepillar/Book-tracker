@@ -118,6 +118,14 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 
+# Login and logout
+# Where @login_required sends people who are not logged in
+LOGIN_URL = 'login'
+# Where to go after logging in / logging out (these are URL names)
+LOGIN_REDIRECT_URL = 'book_list'
+LOGOUT_REDIRECT_URL = 'home'
+
+
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 

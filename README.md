@@ -13,7 +13,8 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Then open http://127.0.0.1:8000/ in your browser.
+Then open http://127.0.0.1:8000/ in your browser, sign up, and start adding books.
+Each user sees only their own books.
 
 To use the admin panel at http://127.0.0.1:8000/admin/, first create your own admin account:
 
@@ -34,5 +35,5 @@ python manage.py test
 - [x] Stage 4: List and detail pages
 - [x] Stage 5: Add, edit and delete books (forms)
 - [x] Stage 6: Filter and search
-- [ ] Stage 7: User accounts
+- [x] Stage 7: User accounts
 - [ ] Stage 8: Styling and stats

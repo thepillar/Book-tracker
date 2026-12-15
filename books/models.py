@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
@@ -12,6 +13,14 @@ class Book(models.Model):
         READING = 'reading', 'Reading'
         FINISHED = 'finished', 'Finished'
 
+    # Who this book belongs to. ForeignKey = "many books can belong to one user".
+    # on_delete=CASCADE: if the user is deleted, their books are deleted too.
+    # related_name lets us write user.books.all() to get one user's books.
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='books',
+    )
     title = models.CharField(max_length=200)
     author = models.CharField(max_length=100)
     status = models.CharField(

@@ -19,6 +19,9 @@ from django.urls import include, path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    # Django's built-in login, logout and password pages:
+    # accounts/login/, accounts/logout/, accounts/password_change/, ...
+    path('accounts/', include('django.contrib.auth.urls')),
     # Send every other URL to the books app's own urls.py
     path('', include('books.urls')),
 ]

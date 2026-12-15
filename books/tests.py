@@ -5,37 +5,119 @@ from django.urls import reverse
 
 from .models import Book
 
+User = get_user_model()
 
-class BookModelTests(TestCase):
-    """Run with: python manage.py test"""
+# All users below exist only in the temporary test database.
+# Run the tests with: python manage.py test
 
+
+class LoggedInTestCase(TestCase):
+    """Base class: creates a user called 'amina' and logs her in before each test."""
+
+    def setUp(self):
+        self.user = User.objects.create_user('amina', password='test-pass-123')
+        self.client.force_login(self.user)
+
+    def make_book(self, owner=None, **fields):
+        fields.setdefault('title', 'A book')
+        fields.setdefault('author', 'An author')
+        return Book.objects.create(owner=owner or self.user, **fields)
+
+
+class BookModelTests(LoggedInTestCase):
     def test_new_book_defaults(self):
-        book = Book.objects.create(title='Things Fall Apart', author='Chinua Achebe')
+        book = self.make_book(title='Things Fall Apart', author='Chinua Achebe')
         self.assertEqual(book.status, Book.Status.WANT_TO_READ)
         self.assertIsNone(book.rating)
         self.assertEqual(str(book), 'Things Fall Apart by Chinua Achebe')
 
     def test_rating_must_be_between_1_and_5(self):
-        book = Book(title='Test', author='Someone', rating=6)
+        book = Book(owner=self.user, title='Test', author='Someone', rating=6)
         with self.assertRaises(ValidationError):
             book.full_clean()  # full_clean() runs the validators
 
-    def test_home_page_loads(self):
-        response = self.client.get('/')
+
+class HomePageTests(LoggedInTestCase):
+    def test_home_shows_own_book_count(self):
+        self.make_book()
+        other = User.objects.create_user('bosco', password='test-pass-123')
+        self.make_book(owner=other)
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'You have 1 book so far')
+
+    def test_home_when_logged_out(self):
+        self.client.logout()
+        response = self.client.get(reverse('home'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Book Tracker')
+        self.assertContains(response, 'Sign up')
 
 
-class BookPageTests(TestCase):
+class AccountTests(TestCase):
+    def test_signup_creates_user_and_logs_in(self):
+        response = self.client.post(reverse('signup'), {
+            'username': 'newreader',
+            'password1': 'a-Strong-pass-2026',
+            'password2': 'a-Strong-pass-2026',
+        }, follow=True)
+        self.assertRedirects(response, reverse('book_list'))
+        self.assertTrue(User.objects.filter(username='newreader').exists())
+        self.assertContains(response, 'Hello, newreader!')
+
+    def test_signup_passwords_must_match(self):
+        response = self.client.post(reverse('signup'), {
+            'username': 'newreader', 'password1': 'a-Strong-pass-2026', 'password2': 'different-2026',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username='newreader').exists())
+
+    def test_login_and_logout(self):
+        User.objects.create_user('amina', password='test-pass-123')
+        response = self.client.post(reverse('login'), {'username': 'amina', 'password': 'test-pass-123'})
+        self.assertRedirects(response, reverse('book_list'))
+        response = self.client.post(reverse('logout'))
+        self.assertRedirects(response, reverse('home'))
+
+    def test_book_pages_need_login(self):
+        for url in [reverse('book_list'), reverse('book_create'), reverse('book_detail', args=[1])]:
+            response = self.client.get(url)
+            self.assertRedirects(response, f"{reverse('login')}?next={url}")
+
+
+class PrivacyTests(LoggedInTestCase):
+    """Users must never see or change each other's books."""
+
     def setUp(self):
-        self.book = Book.objects.create(
+        super().setUp()
+        self.other = User.objects.create_user('bosco', password='test-pass-123')
+        self.others_book = self.make_book(owner=self.other, title="Bosco's secret book")
+
+    def test_list_hides_other_users_books(self):
+        self.make_book(title='My own book')
+        response = self.client.get(reverse('book_list'))
+        self.assertContains(response, 'My own book')
+        self.assertNotContains(response, "Bosco&#x27;s secret book")
+        self.assertNotContains(response, 'secret book')
+
+    def test_cannot_open_edit_or_delete_other_users_book(self):
+        pk = self.others_book.pk
+        self.assertEqual(self.client.get(reverse('book_detail', args=[pk])).status_code, 404)
+        self.assertEqual(self.client.get(reverse('book_update', args=[pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('book_update', args=[pk]), {
+            'title': 'Hacked', 'author': 'x', 'status': 'want',
+        }).status_code, 404)
+        self.assertEqual(self.client.post(reverse('book_delete', args=[pk])).status_code, 404)
+        self.others_book.refresh_from_db()
+        self.assertEqual(self.others_book.title, "Bosco's secret book")  # unchanged, not deleted
+
+
+class BookPageTests(LoggedInTestCase):
+    def setUp(self):
+        super().setUp()
+        self.book = self.make_book(
             title='Half of a Yellow Sun', author='Chimamanda Ngozi Adichie',
             status=Book.Status.FINISHED, rating=5, notes='Loved it.',
         )
-
-    def test_home_shows_book_count(self):
-        response = self.client.get(reverse('home'))
-        self.assertContains(response, 'You have 1 book so far')
 
     def test_list_shows_books_with_links(self):
         response = self.client.get(reverse('book_list'))
@@ -61,18 +143,18 @@ class BookPageTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
 
-class BookSearchTests(TestCase):
+class BookSearchTests(LoggedInTestCase):
     def setUp(self):
-        Book.objects.create(title='Things Fall Apart', author='Chinua Achebe', status='finished')
-        Book.objects.create(title='Arrow of God', author='Chinua Achebe', status='reading')
-        Book.objects.create(title='The Hobbit', author='J. R. R. Tolkien', status='want')
+        super().setUp()
+        self.make_book(title='Things Fall Apart', author='Chinua Achebe', status='finished')
+        self.make_book(title='Arrow of God', author='Chinua Achebe', status='reading')
+        self.make_book(title='The Hobbit', author='J. R. R. Tolkien', status='want')
 
     def get_list(self, **params):
         return self.client.get(reverse('book_list'), params)
 
     def test_no_filter_shows_all(self):
-        response = self.get_list()
-        self.assertContains(response, '3 books found')
+        self.assertContains(self.get_list(), '3 books found')
 
     def test_filter_by_status(self):
         response = self.get_list(status='reading')
@@ -96,8 +178,7 @@ class BookSearchTests(TestCase):
         self.assertNotContains(response, 'Arrow of God')
 
     def test_unknown_status_is_ignored(self):
-        response = self.get_list(status='nonsense')
-        self.assertContains(response, '3 books found')
+        self.assertContains(self.get_list(status='nonsense'), '3 books found')
 
     def test_no_match_message_and_form_keeps_values(self):
         response = self.get_list(q='harry', status='want')
@@ -106,22 +187,25 @@ class BookSearchTests(TestCase):
         self.assertContains(response, '<option value="want" selected>Want to read</option>', html=True)
 
 
-class BookFormTests(TestCase):
+class BookFormTests(LoggedInTestCase):
     def setUp(self):
-        self.book = Book.objects.create(title='Old title', author='Someone')
+        super().setUp()
+        self.book = self.make_book(title='Old title', author='Someone')
 
     def test_add_page_shows_form(self):
         response = self.client.get(reverse('book_create'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'csrfmiddlewaretoken')
         self.assertContains(response, 'name="title"')
+        self.assertNotContains(response, 'name="owner"')  # users can't pick the owner
 
-    def test_add_book(self):
+    def test_add_book_sets_owner(self):
         response = self.client.post(reverse('book_create'), {
             'title': 'Purple Hibiscus', 'author': 'Chimamanda Ngozi Adichie',
             'status': 'reading', 'rating': '', 'notes': '',
         }, follow=True)  # follow=True: also load the page we are redirected to
         new_book = Book.objects.get(title='Purple Hibiscus')
+        self.assertEqual(new_book.owner, self.user)
         self.assertRedirects(response, reverse('book_detail', args=[new_book.pk]))
         self.assertContains(response, 'was added')
 
@@ -164,11 +248,9 @@ class BookFormTests(TestCase):
 
 class BookAdminTests(TestCase):
     def setUp(self):
-        # This user exists only in the temporary test database
-        User = get_user_model()
         admin_user = User.objects.create_superuser('testadmin', 'admin@example.com', 'test-pass-123')
         self.client.force_login(admin_user)
-        Book.objects.create(title='Things Fall Apart', author='Chinua Achebe')
+        Book.objects.create(owner=admin_user, title='Things Fall Apart', author='Chinua Achebe')
 
     def test_book_list_in_admin(self):
         response = self.client.get('/admin/books/book/')

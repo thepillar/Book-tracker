@@ -3,5 +3,10 @@
 {% block content %}
     <h1>Hello! Welcome to Book Tracker 📚</h1>
     <p>Here you will keep track of books you want to read, are reading, and have finished.</p>
-    <p>You have {{ book_count }} book{{ book_count|pluralize }} so far. <a href="{% url 'book_list' %}">See them</a></p>
+
+    {% if user.is_authenticated %}
+        <p>You have {{ book_count }} book{{ book_count|pluralize }} so far. <a href="{% url 'book_list' %}">See them</a></p>
+    {% else %}
+        <p><a href="{% url 'signup' %}">Sign up</a> or <a href="{% url 'login' %}">log in</a> to start your list.</p>
+    {% endif %}
 {% endblock %}
