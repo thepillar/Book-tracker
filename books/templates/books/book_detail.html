@@ -1,0 +1,24 @@
+{% extends 'books/base.html' %}
+
+{% block title %}{{ book.title }} | Book Tracker{% endblock %}
+
+{% block content %}
+    <h1>{{ book.title }}</h1>
+    <p><strong>Author:</strong> {{ book.author }}</p>
+    <p><strong>Status:</strong> {{ book.get_status_display }}</p>
+    <p>
+        <strong>Rating:</strong>
+        {% if book.rating %}
+            {{ book.rating }} / 5
+        {% else %}
+            Not rated yet
+        {% endif %}
+    </p>
+    <p><strong>Added on:</strong> {{ book.added_on|date:"j F Y" }}</p>
+
+    <h2>Notes</h2>
+    {# linebreaks keeps the line breaks you typed in the notes #}
+    {{ book.notes|default:"No notes yet."|linebreaks }}
+
+    <p><a href="{% url 'book_list' %}">← Back to my books</a></p>
+{% endblock %}

@@ -31,7 +31,7 @@ python manage.py test
 - [x] Stage 1: Project setup and Hello page
 - [x] Stage 2: Book model
 - [x] Stage 3: Admin panel
-- [ ] Stage 4: List and detail pages
+- [x] Stage 4: List and detail pages
 - [ ] Stage 5: Add, edit and delete books (forms)
 - [ ] Stage 6: Filter and search
 - [ ] Stage 7: User accounts

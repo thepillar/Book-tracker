@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    {# Child templates can replace what is inside a block #}
+    <title>{% block title %}Book Tracker{% endblock %}</title>
+</head>
+<body>
+    <nav>
+        {# The url tag builds the address from the name given in urls.py #}
+        <a href="{% url 'home' %}">Home</a> |
+        <a href="{% url 'book_list' %}">My books</a>
+    </nav>
+    <hr>
+
+    {% block content %}
+    {% endblock %}
+</body>
+</html>

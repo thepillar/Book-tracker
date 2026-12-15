@@ -1,0 +1,20 @@
+{% extends 'books/base.html' %}
+
+{% block title %}My books | Book Tracker{% endblock %}
+
+{% block content %}
+    <h1>My books</h1>
+
+    <ul>
+        {% for book in books %}
+            <li>
+                <a href="{% url 'book_detail' book.pk %}">{{ book.title }}</a>
+                by {{ book.author }}
+                ({{ book.get_status_display }})
+            </li>
+        {% empty %}
+            {# shown when the list has no books #}
+            <li>No books yet. Add some in the <a href="/admin/">admin panel</a>.</li>
+        {% endfor %}
+    </ul>
+{% endblock %}

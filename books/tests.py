@@ -1,6 +1,7 @@
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from django.urls import reverse
 
 from .models import Book
 
@@ -23,6 +24,41 @@ class BookModelTests(TestCase):
         response = self.client.get('/')
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Book Tracker')
+
+
+class BookPageTests(TestCase):
+    def setUp(self):
+        self.book = Book.objects.create(
+            title='Half of a Yellow Sun', author='Chimamanda Ngozi Adichie',
+            status=Book.Status.FINISHED, rating=5, notes='Loved it.',
+        )
+
+    def test_home_shows_book_count(self):
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, 'You have 1 book so far')
+
+    def test_list_shows_books_with_links(self):
+        response = self.client.get(reverse('book_list'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Half of a Yellow Sun')
+        self.assertContains(response, reverse('book_detail', args=[self.book.pk]))
+
+    def test_empty_list_message(self):
+        Book.objects.all().delete()
+        response = self.client.get(reverse('book_list'))
+        self.assertContains(response, 'No books yet')
+
+    def test_detail_shows_book(self):
+        response = self.client.get(reverse('book_detail', args=[self.book.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Chimamanda Ngozi Adichie')
+        self.assertContains(response, 'Finished')
+        self.assertContains(response, '5 / 5')
+        self.assertContains(response, 'Loved it.')
+
+    def test_detail_unknown_book_is_404(self):
+        response = self.client.get(reverse('book_detail', args=[999]))
+        self.assertEqual(response.status_code, 404)
 
 
 class BookAdminTests(TestCase):
