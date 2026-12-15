@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import BookForm
@@ -12,9 +13,35 @@ def home(request):
 
 
 def book_list(request):
-    """Show all books."""
+    """Show books, optionally filtered by status and/or a search word.
+
+    The choices come from the URL's query string (GET parameters), e.g.
+    /books/?status=reading&q=achebe
+    """
     books = Book.objects.all()  # ordered newest first (see Meta.ordering in models.py)
-    return render(request, 'books/book_list.html', {'books': books})
+
+    # request.GET works like a dictionary. .get() returns '' if the key is missing.
+    status = request.GET.get('status', '')
+    query = request.GET.get('q', '').strip()
+
+    # Only filter by a status that really exists in our choices
+    if status in Book.Status.values:
+        books = books.filter(status=status)
+    else:
+        status = ''
+
+    if query:
+        # Q objects let us say OR: title contains the word OR author contains it.
+        # icontains = "contains", ignoring upper/lower case.
+        books = books.filter(Q(title__icontains=query) | Q(author__icontains=query))
+
+    context = {
+        'books': books,
+        'status': status,
+        'query': query,
+        'status_choices': Book.Status.choices,  # [('want', 'Want to read'), ...]
+    }
+    return render(request, 'books/book_list.html', context)
 
 
 def book_detail(request, pk):

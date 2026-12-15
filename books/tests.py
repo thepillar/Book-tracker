@@ -61,6 +61,51 @@ class BookPageTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
 
+class BookSearchTests(TestCase):
+    def setUp(self):
+        Book.objects.create(title='Things Fall Apart', author='Chinua Achebe', status='finished')
+        Book.objects.create(title='Arrow of God', author='Chinua Achebe', status='reading')
+        Book.objects.create(title='The Hobbit', author='J. R. R. Tolkien', status='want')
+
+    def get_list(self, **params):
+        return self.client.get(reverse('book_list'), params)
+
+    def test_no_filter_shows_all(self):
+        response = self.get_list()
+        self.assertContains(response, '3 books found')
+
+    def test_filter_by_status(self):
+        response = self.get_list(status='reading')
+        self.assertContains(response, 'Arrow of God')
+        self.assertNotContains(response, 'Things Fall Apart')
+        self.assertNotContains(response, 'The Hobbit')
+
+    def test_search_by_author_ignores_case(self):
+        response = self.get_list(q='achebe')
+        self.assertContains(response, '2 books found')
+        self.assertNotContains(response, 'The Hobbit')
+
+    def test_search_by_title(self):
+        response = self.get_list(q='hobbit')
+        self.assertContains(response, '1 book found')
+        self.assertContains(response, 'The Hobbit')
+
+    def test_search_and_status_together(self):
+        response = self.get_list(q='achebe', status='finished')
+        self.assertContains(response, 'Things Fall Apart')
+        self.assertNotContains(response, 'Arrow of God')
+
+    def test_unknown_status_is_ignored(self):
+        response = self.get_list(status='nonsense')
+        self.assertContains(response, '3 books found')
+
+    def test_no_match_message_and_form_keeps_values(self):
+        response = self.get_list(q='harry', status='want')
+        self.assertContains(response, 'No books match your search')
+        self.assertContains(response, 'value="harry"')
+        self.assertContains(response, '<option value="want" selected>Want to read</option>', html=True)
+
+
 class BookFormTests(TestCase):
     def setUp(self):
         self.book = Book.objects.create(title='Old title', author='Someone')
