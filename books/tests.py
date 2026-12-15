@@ -246,6 +246,47 @@ class BookFormTests(LoggedInTestCase):
         self.assertFalse(Book.objects.filter(pk=self.book.pk).exists())
 
 
+class StatsTests(LoggedInTestCase):
+    def test_stats_with_no_books(self):
+        response = self.client.get(reverse('stats'))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'nothing to count')
+
+    def test_stats_numbers(self):
+        self.make_book(title='Things Fall Apart', author='Chinua Achebe', status='finished', rating=5)
+        self.make_book(title='Arrow of God', author='Chinua Achebe', status='finished', rating=4)
+        self.make_book(title='The Hobbit', author='J. R. R. Tolkien', status='reading')
+        self.make_book(title='Dune', author='Frank Herbert', status='want')
+        # Another user's book must not be counted
+        other = User.objects.create_user('bosco', password='test-pass-123')
+        self.make_book(owner=other, title='Not mine', author='Someone', status='finished', rating=1)
+
+        response = self.client.get(reverse('stats'))
+        context = response.context  # the dictionary the view passed to the template
+        self.assertEqual(context['total'], 4)
+        self.assertEqual(context['finished'], 2)
+        self.assertEqual(context['added_this_year'], 4)
+        self.assertEqual(context['avg_rating'], 4.5)  # (5 + 4) / 2, unrated books skipped
+        finished_row = next(row for row in context['by_status'] if row['value'] == 'finished')
+        self.assertEqual(finished_row['count'], 2)
+        self.assertEqual(finished_row['percent'], 50)
+        self.assertEqual([b.title for b in context['top_rated']], ['Things Fall Apart', 'Arrow of God'])
+        self.assertEqual(context['top_authors'][0], {'author': 'Chinua Achebe', 'count': 2})
+        self.assertContains(response, '4.5')
+        self.assertNotContains(response, 'Not mine')
+
+    def test_stats_needs_login(self):
+        self.client.logout()
+        response = self.client.get(reverse('stats'))
+        self.assertEqual(response.status_code, 302)
+
+
+class StaticFileTests(TestCase):
+    def test_stylesheet_is_linked(self):
+        response = self.client.get(reverse('home'))
+        self.assertContains(response, '/static/books/style.css')
+
+
 class BookAdminTests(TestCase):
     def setUp(self):
         admin_user = User.objects.create_superuser('testadmin', 'admin@example.com', 'test-pass-123')

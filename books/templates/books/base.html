@@ -1,41 +1,54 @@
+{# load static makes the static tag available in this template #}
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     {# Child templates can replace what is inside a block #}
     <title>{% block title %}Book Tracker{% endblock %}</title>
+    {# The static tag turns 'books/style.css' into /static/books/style.css #}
+    <link rel="stylesheet" href="{% static 'books/style.css' %}">
 </head>
 <body>
-    <nav>
-        {# The url tag builds the address from the name given in urls.py #}
-        <a href="{% url 'home' %}">Home</a> |
-        {# user is available in every template; is_authenticated is True when logged in #}
-        {% if user.is_authenticated %}
-            <a href="{% url 'book_list' %}">My books</a> |
-            <a href="{% url 'book_create' %}">Add a book</a> |
-            Hello, {{ user.username }}!
-            {# Logging out changes something, so it must be a POST form, not a plain link #}
-            <form method="post" action="{% url 'logout' %}" style="display: inline">
-                {% csrf_token %}
-                <button type="submit">Log out</button>
-            </form>
-        {% else %}
-            <a href="{% url 'login' %}">Log in</a> |
-            <a href="{% url 'signup' %}">Sign up</a>
+    <header class="site-header">
+        <nav class="nav">
+            {# The url tag builds the address from the name given in urls.py #}
+            <a class="brand" href="{% url 'home' %}">📚 Book Tracker</a>
+            {# user is available in every template; is_authenticated is True when logged in #}
+            {% if user.is_authenticated %}
+                <a href="{% url 'book_list' %}">My books</a>
+                <a href="{% url 'book_create' %}">Add a book</a>
+                <a href="{% url 'stats' %}">Stats</a>
+                <span class="nav-right">
+                    Hello, {{ user.username }}!
+                    {# Logging out changes something, so it must be a POST form, not a plain link #}
+                    <form method="post" action="{% url 'logout' %}" class="inline">
+                        {% csrf_token %}
+                        <button type="submit" class="button button-quiet">Log out</button>
+                    </form>
+                </span>
+            {% else %}
+                <span class="nav-right">
+                    <a href="{% url 'login' %}">Log in</a>
+                    <a href="{% url 'signup' %}" class="button">Sign up</a>
+                </span>
+            {% endif %}
+        </nav>
+    </header>
+
+    <main class="container">
+        {# Messages like "Book was added." from the views, shown once #}
+        {% if messages %}
+            <ul class="messages">
+                {% for message in messages %}
+                    <li>{{ message }}</li>
+                {% endfor %}
+            </ul>
         {% endif %}
-    </nav>
-    <hr>
 
-    {# Messages like "Book was added." from the views, shown once #}
-    {% if messages %}
-        <ul>
-            {% for message in messages %}
-                <li><strong>{{ message }}</strong></li>
-            {% endfor %}
-        </ul>
-    {% endif %}
-
-    {% block content %}
-    {% endblock %}
+        {% block content %}
+        {% endblock %}
+    </main>
 </body>
 </html>

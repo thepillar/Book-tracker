@@ -36,4 +36,4 @@ python manage.py test
 - [x] Stage 5: Add, edit and delete books (forms)
 - [x] Stage 6: Filter and search
 - [x] Stage 7: User accounts
-- [ ] Stage 8: Styling and stats
+- [x] Stage 8: Styling and stats

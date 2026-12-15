@@ -1,0 +1,71 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Stats | Book Tracker{% endblock %}
+
+{% block content %}
+    <h1>My reading stats</h1>
+
+    {% if total %}
+        <div class="stats-grid">
+            <div class="stat">
+                <span class="stat-number">{{ total }}</span>
+                <span class="stat-label">book{{ total|pluralize }} in total</span>
+            </div>
+            <div class="stat">
+                <span class="stat-number">{{ finished }}</span>
+                <span class="stat-label">finished</span>
+            </div>
+            <div class="stat">
+                <span class="stat-number">{{ added_this_year }}</span>
+                <span class="stat-label">added this year</span>
+            </div>
+            <div class="stat">
+                {# floatformat:1 shows one decimal, e.g. 4.3 #}
+                <span class="stat-number">{% if avg_rating %}{{ avg_rating|floatformat:1 }}{% else %}–{% endif %}</span>
+                <span class="stat-label">average rating</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>By status</h2>
+            {% for row in by_status %}
+                <div class="bar-row">
+                    <span>{{ row.label }}</span>
+                    {# The bar's width is the percentage, written straight into the style #}
+                    <div class="bar-track"><div class="bar-fill status-{{ row.value }}" style="width: {{ row.percent }}%"></div></div>
+                    <span>{{ row.count }}</span>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="card">
+            <h2>Top rated</h2>
+            <ul class="book-list">
+                {% for book in top_rated %}
+                    <li>
+                        <a class="book-title" href="{% url 'book_detail' book.pk %}">{{ book.title }}</a>
+                        <span>{{ book.rating }} / 5</span>
+                    </li>
+                {% empty %}
+                    <li class="muted">No rated books yet.</li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>Most-read authors</h2>
+            <ul class="book-list">
+                {% for row in top_authors %}
+                    <li>
+                        <span>{{ row.author }}</span>
+                        <span class="muted">{{ row.count }} book{{ row.count|pluralize }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% else %}
+        <div class="card">
+            <p>No books yet, so there is nothing to count. <a href="{% url 'book_create' %}">Add your first book</a>.</p>
+        </div>
+    {% endif %}
+{% endblock %}

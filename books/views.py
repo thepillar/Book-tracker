@@ -2,8 +2,9 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
-from django.db.models import Q
+from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 
 from .forms import BookForm
 from .models import Book
@@ -69,6 +70,38 @@ def book_list(request):
         'status_choices': Book.Status.choices,  # [('want', 'Want to read'), ...]
     }
     return render(request, 'books/book_list.html', context)
+
+
+@login_required
+def stats(request):
+    """Numbers about the user's books, calculated by the database."""
+    books = Book.objects.filter(owner=request.user)
+    total = books.count()
+
+    # aggregate() turns many rows into ONE result, e.g. {'avg_rating': 4.2}.
+    # Avg skips books with no rating (NULL).
+    averages = books.aggregate(avg_rating=Avg('rating'))
+
+    # values('status') + annotate(Count) = "GROUP BY status": one row per status
+    # with how many books have it, e.g. [{'status': 'reading', 'count': 2}, ...]
+    counts = {row['status']: row['count'] for row in books.values('status').annotate(count=Count('id'))}
+    by_status = []
+    for value, label in Book.Status.choices:  # go through every status, so missing ones show 0
+        count = counts.get(value, 0)
+        percent = round(count * 100 / total) if total else 0
+        by_status.append({'value': value, 'label': label, 'count': count, 'percent': percent})
+
+    context = {
+        'total': total,
+        'finished': counts.get(Book.Status.FINISHED, 0),
+        'avg_rating': averages['avg_rating'],
+        'added_this_year': books.filter(added_on__year=timezone.now().year).count(),
+        'by_status': by_status,
+        # rating__isnull=False: only rated books. '-rating' = highest first.
+        'top_rated': books.filter(rating__isnull=False).order_by('-rating', 'title')[:5],
+        'top_authors': books.values('author').annotate(count=Count('id')).order_by('-count', 'author')[:5],
+    }
+    return render(request, 'books/stats.html', context)
 
 
 def get_own_book(request, pk):
